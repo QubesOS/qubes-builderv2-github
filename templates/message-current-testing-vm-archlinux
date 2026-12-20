@@ -1,0 +1,19 @@
+**Automated announcement from [builderv2-github]**
+
+The component `@COMPONENT@` (including package `@PACKAGE_NAME@`) is now in the `@RELEASE_NAME@` testing repository for the Arch Linux template.
+
+To test this update, enable the following repository before `[qubes-@RELEASE_NAME@-current]` in the template's pacman configuration:
+```ini
+[qubes-@RELEASE_NAME@-current-testing]
+Server = https://archlinux.qubes-os.org/@RELEASE_NAME@/current-testing/vm/archlinux/pkgs
+```
+Then run a full upgrade in the template. This may install other Qubes testing updates too.
+```
+sudo pacman -Syu
+```
+Disable the testing repository afterwards to stop receiving testing updates.
+
+[Changes included in this update][commits]
+
+[builderv2-github]: https://github.com/QubesOS/qubes-builderv2-github
+[commits]: @GIT_LOG_URL@

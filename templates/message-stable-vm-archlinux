@@ -1,0 +1,13 @@
+**Automated announcement from [builderv2-github]**
+
+The component `@COMPONENT@` (including package `@PACKAGE_NAME@`) is now in the `@RELEASE_NAME@` stable repository for the Arch Linux template.
+
+To install this update, run a full upgrade in the template:
+```
+sudo pacman -Syu
+```
+
+[Changes included in this update][commits]
+
+[builderv2-github]: https://github.com/QubesOS/qubes-builderv2-github
+[commits]: @GIT_LOG_URL@
