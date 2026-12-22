@@ -2,16 +2,23 @@
 
 The component `@COMPONENT@` (including package `@PACKAGE_NAME@`) is now in the `@RELEASE_NAME@` testing repository for the Arch Linux template.
 
-To test this update, enable the following repository before `[qubes-@RELEASE_NAME@-current]` in the template's pacman configuration:
-```ini
-[qubes-@RELEASE_NAME@-current-testing]
-Server = https://archlinux.qubes-os.org/@RELEASE_NAME@/current-testing/vm/archlinux/pkgs
+To test this update in the Arch Linux template, enable the Qubes testing repository if it is disabled:
+
+```sh
+sudo ln -s 85-qubes-current-testing.conf.disabled /etc/pacman.d/85-qubes-current-testing.conf
 ```
-Then run a full upgrade in the template. This may install other Qubes testing updates too.
-```
+
+Run a full upgrade. This may also install other Qubes testing updates.
+
+```sh
 sudo pacman -Syu
 ```
-Disable the testing repository afterwards to stop receiving testing updates.
+
+If you enabled the repository for this test, remove the symlink afterwards to stop receiving testing updates.
+
+```sh
+sudo unlink /etc/pacman.d/85-qubes-current-testing.conf
+```
 
 [Changes included in this update][commits]
 
