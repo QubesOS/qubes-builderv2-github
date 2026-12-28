@@ -41,6 +41,9 @@ github_issues_repo = "QubesOS/qubes-issues"
 github_api_prefix = "https://api.github.com"
 github_repo_prefix = "QubesOS/qubes-"
 github_baseurl = "https://github.com"
+# the builders share the issues of the report repository, so each of them
+# has to take the ones created by the others
+builder_accounts = ("qubesos-bot", "qubesos-secondary-bot", "fepitre-bot")
 
 fixes_re = re.compile(
     r"(fixes|closes)( (https://github.com/[^ ]+/|"
@@ -286,6 +289,13 @@ class NotifyIssueCli:
 
         return version, previous_version, shortlog, referenced_issues_txt
 
+    @staticmethod
+    def _find_issue(github_repo, issue_title, trusted):
+        for issue in github_repo.get_issues():
+            if issue.title == issue_title and issue.user.login in trusted:
+                return issue.number
+        return None
+
     def search_or_create_issue(
         self,
         release,
@@ -296,17 +306,16 @@ class NotifyIssueCli:
     ):
         try:
             github_repo = self.gi.get_repo(self.github_report_repo_name)
+            # anybody can open an issue there, but builders add labels to the
+            # one they find, so take only the issues created by a builder
+            trusted = {self.gi.get_user().login, *builder_accounts}
         except GithubException as e:
             raise NotifyIssueError(str(e)) from e
 
         issue_title = "{component} {version} ({release})".format(
             component=component, version=version, release=release
         )
-        issue_no = None
-        for issue in github_repo.get_issues():
-            if issue.title == issue_title:
-                issue_no = issue.number
-                break
+        issue_no = self._find_issue(github_repo, issue_title, trusted)
 
         # if nothing, create new issue
         if issue_no is None:
@@ -318,10 +327,7 @@ class NotifyIssueCli:
             # once: wait a random time and look again, so most of them find
             # the issue created by the fastest one
             time.sleep(random.uniform(0, 10))
-            for issue in github_repo.get_issues():
-                if issue.title == issue_title:
-                    issue_no = issue.number
-                    break
+            issue_no = self._find_issue(github_repo, issue_title, trusted)
 
         if issue_no is None:
             if component.startswith("qubes-template"):

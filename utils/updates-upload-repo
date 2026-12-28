@@ -2,6 +2,9 @@
 import sys
 
 updates_repo = "QubesOS/updates-status"
+# anybody can open an issue there, but only the builders create the ones to
+# take the commands from
+builder_accounts = ("qubesos-bot", "qubesos-secondary-bot", "fepitre-bot")
 
 q_template = """query {{
     resource(url:"{repo}") {{
@@ -14,6 +17,9 @@ q_template = """query {{
                         createdAt
                         title
                         id
+                        author {{
+                            login
+                        }}
                         labels(first:100) {{
                             nodes {{
                                 name
@@ -143,10 +149,20 @@ def main():
 
     for issue in issues_and_commands:
         issue_no = issue["number"]
+        # the author is null for a deleted account
+        author = (issue["author"] or {}).get("login")
+        if author not in builder_accounts:
+            if args.verbose:
+                print(
+                    "Warning: issue {} has untrusted author {}".format(issue_no, author)
+                )
+            continue
         labels = [l["name"] for l in issue["labels"]["nodes"]]
         reactions = [r["content"] for r in issue["reactions"]["nodes"]]
         match = re.search(
-            r"`Upload [a-z0-9. -]* {}(?: vm-[a-z0-9+-]*)? repo`".format(args.repo_name),
+            r"`Upload (?:[a-z0-9.-]+ ){{3}}{}(?: vm-[a-z0-9+-]*)? repo`".format(
+                args.repo_name
+            ),
             issue["body"],
         )
         if match:
@@ -159,7 +175,7 @@ def main():
                 cmd = cmd.rsplit(" ", 1)[0] + " " + " ".join(args.dists) + " repo"
         if not match:
             match = re.search(
-                r"`Upload-component (r[0-9.]*) [a-z0-9. -]* {} all`".format(
+                r"`Upload-component (r[0-9.]*) (?:[a-z0-9.-]+ ){{2}}{} all`".format(
                     args.repo_name
                 ),
                 issue["body"],
@@ -172,7 +188,7 @@ def main():
                     cmd = cmd.rsplit(" ", 1)[0] + " " + ",".join(args.dists)
             else:
                 match = re.search(
-                    r"`Upload-template (r[0-9.]*) [a-z0-9. -]* {}`".format(
+                    r"`Upload-template (r[0-9.]*) (?:[a-z0-9.-]+ ){{2}}{}`".format(
                         args.repo_name
                     ),
                     issue["body"],
@@ -190,6 +206,20 @@ def main():
                 )
             continue
         if release_name != args.release_name:
+            continue
+        # the command has to be for what the issue is about
+        if component == "linux-template-builder":
+            name = "qubes-template-" + dist
+        else:
+            name = component
+        title_name = issue["title"].split(" ")[0]
+        title_release = issue["title"].split("(")[-1].rstrip(")")
+        if (title_name, title_release) != (name, release_name):
+            print(
+                "WARNING: skipping issue {}, command does not match the title".format(
+                    issue_no
+                )
+            )
             continue
         days = (
             datetime.datetime.now()

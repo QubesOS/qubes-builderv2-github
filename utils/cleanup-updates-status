@@ -9,6 +9,9 @@ import requests
 import json
 
 updates_repo = "QubesOS/updates-status"
+# anybody can open an issue there, but only the builders create the ones to
+# close
+builder_accounts = ("qubesos-bot", "qubesos-secondary-bot", "fepitre-bot")
 
 q_template = """query {{
     resource(url:"{repo}") {{
@@ -21,6 +24,9 @@ q_template = """query {{
                         createdAt
                         title
                         id
+                        author {{
+                            login
+                        }}
                         labels(first:100) {{
                             nodes {{
                                 name
@@ -116,6 +122,8 @@ def main():
         data = graphql(q)
         data = json.loads(data)
         issues.extend(e["node"] for e in data["data"]["resource"]["issues"]["edges"])
+    # the author is null for a deleted account
+    issues = [i for i in issues if (i["author"] or {}).get("login") in builder_accounts]
 
     ### cleanup updates fully uploaded to stable
 
