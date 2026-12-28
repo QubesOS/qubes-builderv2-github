@@ -131,6 +131,11 @@ test-command-report:
   variables:
     PYTEST_TARGETS: "tests/test_command_report.py"
 
+test-updates-status:
+  extends: .pytest
+  variables:
+    PYTEST_TARGETS: "tests/test_updates_status.py"
+
 test-notify:
   extends: .pytest
   variables:

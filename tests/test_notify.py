@@ -1,6 +1,10 @@
 import datetime
 import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from conftest import get_issue, make_distribution, run_cmd
 
@@ -562,4 +566,42 @@ For more information on how to test this update, please take a look at https://w
     assert (
         comments[1].body
         == f"Package for vm-fc42 was uploaded to current-testing repository."
+    )
+
+
+@pytest.mark.parametrize(
+    "authors, issue_no",
+    [
+        (["random-user"], 99),
+        (["random-user", "qubesos-secondary-bot"], 2),
+        (["own-bot"], 1),
+    ],
+)
+def test_notify_060_adopt_only_issues_of_builders(
+    workdir, monkeypatch, authors, issue_no
+):
+    tmpdir, env = workdir
+    issues = [
+        SimpleNamespace(
+            number=number,
+            title="core-admin v4.2.6 (r4.2)",
+            user=SimpleNamespace(login=author),
+        )
+        for number, author in enumerate(authors, 1)
+    ]
+    repository = SimpleNamespace(
+        full_name="QubesOS/updates-status",
+        get_issues=lambda: issues,
+        create_issue=lambda title, body: SimpleNamespace(number=99),
+    )
+    notify_cli = make_notify_cli("token", tmpdir, repository)
+    notify_cli.gi = SimpleNamespace(
+        get_repo=lambda name: repository,
+        get_user=lambda: SimpleNamespace(login="own-bot"),
+    )
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)
+
+    assert (
+        notify_cli.search_or_create_issue("r4.2", "core-admin", "v4.2.6")
+        == issue_no
     )

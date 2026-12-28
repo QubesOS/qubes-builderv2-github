@@ -1,3 +1,4 @@
+import importlib.machinery
 import importlib.util
 import os
 import random
@@ -50,7 +51,8 @@ def load_module(name: str, path: Path):
     Load a Python module from *path* by file, register it as *name*
     in sys.modules, and return the module object.
     """
-    spec = importlib.util.spec_from_file_location(name, str(path))
+    loader = importlib.machinery.SourceFileLoader(name, str(path))
+    spec = importlib.util.spec_from_loader(name, loader)
     mod = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     sys.modules[name] = mod
